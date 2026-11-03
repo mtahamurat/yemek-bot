@@ -1,3 +1,4 @@
+import glob
 import re
 from datetime import date, datetime, timedelta
 
@@ -40,8 +41,55 @@ def menu_oku(dosya):
     return menu
 
 
-kahvalti = menu_oku("kahvalti.pdf")
-aksam = menu_oku("aksam.pdf")
+def yemek_temizle(hucre, ayirac):
+    parcalar = [re.sub(r"\s+", " ", p.replace("*", "")).strip() for p in hucre.split("\n")]
+    return ayirac.join(p for p in parcalar if p)
+
+
+def excel_oku(dosya):
+    """Excel menüyü okur, {tarih: [yemekler]} sözlüğü döndürür."""
+    import openpyxl
+
+    sayfa = openpyxl.load_workbook(dosya, data_only=True).worksheets[0]
+    menu = {}
+    tarih_sutunlari = {}
+
+    for satir in sayfa.iter_rows(values_only=True):
+        # 1) Bu satırda tarih var mı? Varsa yeni hafta başladı
+        tarihler = {s: h.date() for s, h in enumerate(satir) if isinstance(h, datetime)}
+        if tarihler:
+            tarih_sutunlari = tarihler
+            for t in tarihler.values():
+                menu.setdefault(t, [])
+            continue
+
+        # 2) Boş satır: hafta bitti
+        if not any(h not in (None, "") for h in satir):
+            tarih_sutunlari = {}
+            continue
+
+        # 3) Yemek satırı. Bir hücrede alt alta iki yemek varsa seçenektir: "A / B"
+        for sutun, t in tarih_sutunlari.items():
+            hucre = satir[sutun] if sutun < len(satir) else None
+            if isinstance(hucre, str) and hucre.strip() not in ("", "Gramaj", "Enerji"):
+                menu[t].append(yemek_temizle(hucre, " / "))
+
+    return menu
+
+
+def ogun_yukle(ad):
+    """'kahvalti*.pdf' ve 'kahvalti*.xlsx' dosyalarının hepsini okuyup birleştirir."""
+    menu = {}
+    for dosya in sorted(glob.glob(ad + "*.pdf") + glob.glob(ad + "*.xlsx")):
+        try:
+            menu.update(excel_oku(dosya) if dosya.endswith(".xlsx") else menu_oku(dosya))
+        except Exception as hata:
+            print("MENU OKUNAMADI:", dosya, repr(hata))
+    return menu
+
+
+kahvalti = ogun_yukle("kahvalti")
+aksam = ogun_yukle("aksam")
 
 
 def goster(gun):

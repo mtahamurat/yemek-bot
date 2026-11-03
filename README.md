@@ -62,7 +62,7 @@ Sadece izin verilen numaralar `sohbet` yazarak yapay zeka ile sohbet edebilir (G
 
 ## Menüyü güncelleme
 
-Yeni ayın `kahvalti.pdf` ve `aksam.pdf` dosyalarını aynı isimlerle değiştirip GitHub'a gönder. Render otomatik yeniden yayınlar.
+Yeni ayın dosyalarını adı `kahvalti` ve `aksam` ile başlayacak şekilde ekle (örnek: `kahvalti-kasim.xlsx`, `aksam-kasim.xlsx`) ve GitHub'a gönder. PDF ve Excel ikisi de okunur, tüm dosyalar birleştirilir. Render otomatik yeniden yayınlar.
 
 ## Gizlilik
 
@@ -138,7 +138,7 @@ Only allow-listed numbers can send `sohbet` to chat with an AI (`openai/gpt-oss-
 
 ## Updating the menu
 
-Replace `kahvalti.pdf` and `aksam.pdf` with the new month's files (same names) and push to GitHub. Render redeploys automatically.
+Add the new month's files with names starting with `kahvalti` and `aksam` (e.g. `kahvalti-kasim.xlsx`, `aksam-kasim.xlsx`) and push to GitHub. Both PDF and Excel are read and all files are merged. Render redeploys automatically.
 
 ## Privacy
 
