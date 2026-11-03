@@ -91,6 +91,38 @@ def ogun_yukle(ad):
 kahvalti = ogun_yukle("kahvalti")
 aksam = ogun_yukle("aksam")
 
+# Al götür menüleri sabit (KYK listesi), hangi gün hangisinin çıktığı algotur*.xlsx'te
+ALGOTUR_MENULERI = {
+    1: "Soğuk sandviç (kaşarlı ya da kaşarlı salamlı)",
+    2: "Gözleme (peynirli, patatesli ya da ıspanaklı)",
+    3: "2 simit/poğaça/açma + krem/labne peynir",
+    4: "Tost (kaşarlı ya da karışık)",
+}
+ALGOTUR_ORTAK = "Hepsinde: süt, meyve suyu ya da ayran + meyve + kek + çay + su"
+
+
+def algotur_yukle():
+    gunler = {}
+    for t, satirlar in ogun_yukle("algotur").items():
+        numaralar = sorted({int(n) for s in satirlar for n in re.findall(r"MEN[ÜU]\s*-?\s*(\d)", s, re.I)})
+        if numaralar:
+            gunler[t] = numaralar
+    return gunler
+
+
+algotur = algotur_yukle()
+
+
+def algotur_satirlari(gun):
+    numaralar = algotur.get(gun)
+    if not numaralar:
+        return []
+    satirlar = ["", "AL GÖTÜR (kahvaltı yerine, 10.30'a kadar):"]
+    for n in numaralar:
+        satirlar.append(f"- Menü {n}: {ALGOTUR_MENULERI.get(n, '')}")
+    satirlar.append(ALGOTUR_ORTAK)
+    return satirlar
+
 
 def goster(gun):
     print()
@@ -105,11 +137,15 @@ def goster(gun):
 
 def menu_metni(gun, ogun=None):
     satirlar = [gun.strftime("%d.%m.%Y")]
+    if ogun == "algotur":
+        satirlar += algotur_satirlari(gun) or ["", "Bu gün için al götür bilgisi yok."]
+        return "\n".join(satirlar)
     if ogun is None or ogun == "kahvalti":
         satirlar.append("")
         satirlar.append("KAHVALTI:")
         for yemek in kahvalti.get(gun, ["Menü bulunamadı"]):
             satirlar.append("- " + yemek)
+        satirlar += algotur_satirlari(gun)
     if ogun is None or ogun == "aksam":
         satirlar.append("")
         satirlar.append("AKŞAM:")

@@ -64,7 +64,7 @@ def cevap_gonder(numara, metin):
     })
 
 
-YARDIM_METNI = "bugün, yarın, 2 gün sonra, 25 ekim, kahvaltı ya da akşam yaz"
+YARDIM_METNI = "bugün, yarın, 2 gün sonra, 25 ekim, kahvaltı, akşam ya da al götür yaz"
 
 
 def liste_gonder(numara):
@@ -83,6 +83,7 @@ def liste_gonder(numara):
                         {"id": "bugun", "title": "Tüm gün"},
                         {"id": "bugun kahvalti", "title": "Kahvaltı"},
                         {"id": "bugun aksam", "title": "Akşam yemeği"},
+                        {"id": "bugun al gotur", "title": "Al götür"},
                     ]},
                     {"title": "Yarın", "rows": [
                         {"id": "yarin", "title": "Tüm gün"},
@@ -464,7 +465,9 @@ def sahip_komutu_mu(kimden, yazi):
 
 def cevapla(kimden, soru):
     tarih = tarih_bul(soru)
-    if "kahvalti" in soru or "sabah" in soru:
+    if re.search(r"al\s*-?\s*gotur", soru):
+        ogun = "algotur"
+    elif "kahvalti" in soru or "sabah" in soru:
         ogun = "kahvalti"
     elif "aksam" in soru:
         ogun = "aksam"
