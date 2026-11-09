@@ -1,6 +1,6 @@
 import glob
 import re
-from datetime import date, datetime, timedelta
+from datetime import datetime
 
 import pdfplumber
 
@@ -98,7 +98,10 @@ ALGOTUR_MENULERI = {
     3: "2 simit/poğaça/açma + krem/labne peynir",
     4: "Tost (kaşarlı ya da karışık)",
 }
-ALGOTUR_ORTAK = "Hepsinde: süt, meyve suyu ya da ayran + meyve + kek + çay + su"
+ALGOTUR_ORTAK = [
+    "İçecek: süt, meyve suyu ya da ayran",
+    "Yanında: meyve, kek, çay, su",
+]
 
 
 def algotur_yukle():
@@ -120,20 +123,9 @@ def algotur_satirlari(gun):
     satirlar = ["", "AL GÖTÜR (kahvaltı yerine, 10.30'a kadar):"]
     for n in numaralar:
         satirlar.append(f"- Menü {n}: {ALGOTUR_MENULERI.get(n, '')}")
-    satirlar.append(ALGOTUR_ORTAK)
+    satirlar += ALGOTUR_ORTAK
     return satirlar
 
-
-def goster(gun):
-    print()
-    print(gun.strftime("%d.%m.%Y"))
-    print("KAHVALTI:")
-    for yemek in kahvalti.get(gun, ["Menü bulunamadı"]):
-        print(" -", yemek)
-    print("AKSAM:")
-    for yemek in aksam.get(gun, ["Menü bulunamadı"]):
-        print(" -", yemek)
-    print()
 
 def menu_metni(gun, ogun=None):
     satirlar = [gun.strftime("%d.%m.%Y")]
@@ -152,15 +144,3 @@ def menu_metni(gun, ogun=None):
         for yemek in aksam.get(gun, ["Menü bulunamadı"]):
             satirlar.append("- " + yemek)
     return "\n".join(satirlar)
-
-if __name__ == "__main__":
-    while True:
-        soru = input("bugün / yarın / çık: ").strip().lower()
-        if soru in ("bugün", "bugun"):
-            goster(date.today())
-        elif soru in ("yarın", "yarin"):
-            goster(date.today() + timedelta(days=1))
-        elif soru in ("çık", "cik"):
-            break
-        else:
-            print("Anlamadım.")

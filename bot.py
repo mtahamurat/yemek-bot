@@ -1,5 +1,3 @@
-from flask import Flask, request
-
 import hashlib
 import hmac
 import json
@@ -7,6 +5,13 @@ import os
 import re
 import time
 from collections import deque
+from datetime import date, datetime, timedelta
+from zoneinfo import ZoneInfo
+
+import requests
+from flask import Flask, request
+
+import yemek
 
 try:
     import ayarlar
@@ -24,9 +29,6 @@ SAHIP_NUMARASI = os.environ.get("SAHIP_NUMARASI", "").strip()
 SOHBET_ISMI = os.environ.get("SOHBET_ISMI", "")
 ONERI_SINIRSIZ = {n.strip() for n in os.environ.get("ONERI_SINIRSIZ", "").split(",") if n.strip()}
 SOHBET_NUMARALARI = {n.strip() for n in os.environ.get("SOHBET_NUMARALARI", "").split(",") if n.strip()}
-import requests
-import yemek
-from datetime import date, timedelta
 
 app = Flask(__name__)
 app.config["MAX_CONTENT_LENGTH"] = 256 * 1024
@@ -64,7 +66,7 @@ def cevap_gonder(numara, metin):
     })
 
 
-YARDIM_METNI = "bugün, yarın, 2 gün sonra, 25 ekim, kahvaltı, akşam ya da al götür yaz"
+YARDIM_METNI = "bugün, yarın, cuma, kahvaltı, akşam ya da al götür yaz"
 
 
 def liste_gonder(numara):
@@ -89,6 +91,7 @@ def liste_gonder(numara):
                         {"id": "yarin", "title": "Tüm gün"},
                         {"id": "yarin kahvalti", "title": "Kahvaltı"},
                         {"id": "yarin aksam", "title": "Akşam yemeği"},
+                        {"id": "yarin al gotur", "title": "Al götür"},
                     ]},
                     {"title": "Diğer", "rows": [
                         {"id": "2 gun sonra", "title": "2 gün sonra"},
@@ -101,10 +104,6 @@ def liste_gonder(numara):
     sonuc = gonder(paket)
     if sonuc.status_code != 200:
         cevap_gonder(numara, YARDIM_METNI)
-
-
-from datetime import datetime
-from zoneinfo import ZoneInfo
 
 
 def bugun():
@@ -299,7 +298,7 @@ def sohbet_mi(kimden, yazi):
     if soru == "sohbet":
         SOHBETTE.add(kimden)
         selam = f"Selam {SOHBET_ISMI}" if SOHBET_ISMI else "Selam"
-        cevap_gonder(kimden, f"{selam}, ben Taha'nın sadece senin için yaptığı botum. Burada sana yapay zeka cevap veriyor. Canın sıkıldığında buradayım. Çıkmak için 'çık' yaz. Anlat bakalım, ne var ne yok?")
+        cevap_gonder(kimden, f"{selam}! Bu bot dünyada sadece bir kişiye açık, o da sensin 🌸 Burada sana yapay zeka cevap veriyor. Çıkmak için 'çık' yaz. Anlat bakalım, ne var ne yok?")
         return True
     return False
 
@@ -494,6 +493,8 @@ def mesaj_isle(veri):
             return
         GORULEN.append(mesaj["id"])
         kimden = mesaj["from"]
+        if mesaj["type"] in ("reaction", "system", "unsupported"):
+            return  # emoji tepkisi vb: cevap gerekmez
         if hiz_asildi(kimden):
             print("HIZ SINIRI:", kimden)
             return
