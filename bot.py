@@ -66,10 +66,26 @@ def cevap_gonder(numara, metin):
     })
 
 
-YARDIM_METNI = "bugün, yarın, cuma, kahvaltı, akşam ya da al götür yaz"
+YARDIM_METNI = "bugün, yarın, cuma, kahvaltı ya da akşam yaz"
 
 
 def liste_gonder(numara):
+    bu = bugun()
+    bugun_satirlari = [
+        {"id": "bugun", "title": "Tüm gün"},
+        {"id": "bugun kahvalti", "title": "Kahvaltı"},
+        {"id": "bugun aksam", "title": "Akşam yemeği"},
+    ]
+    yarin_satirlari = [
+        {"id": "yarin", "title": "Tüm gün"},
+        {"id": "yarin kahvalti", "title": "Kahvaltı"},
+        {"id": "yarin aksam", "title": "Akşam yemeği"},
+    ]
+    # Al götür satırı sadece o gün için çizelge yüklüyse görünsün
+    if bu in yemek.algotur:
+        bugun_satirlari.append({"id": "bugun al gotur", "title": "Al götür"})
+    if bu + timedelta(days=1) in yemek.algotur:
+        yarin_satirlari.append({"id": "yarin al gotur", "title": "Al götür"})
     paket = {
         "messaging_product": "whatsapp",
         "to": numara,
@@ -81,18 +97,8 @@ def liste_gonder(numara):
             "action": {
                 "button": "Menüyü seç",
                 "sections": [
-                    {"title": "Bugün", "rows": [
-                        {"id": "bugun", "title": "Tüm gün"},
-                        {"id": "bugun kahvalti", "title": "Kahvaltı"},
-                        {"id": "bugun aksam", "title": "Akşam yemeği"},
-                        {"id": "bugun al gotur", "title": "Al götür"},
-                    ]},
-                    {"title": "Yarın", "rows": [
-                        {"id": "yarin", "title": "Tüm gün"},
-                        {"id": "yarin kahvalti", "title": "Kahvaltı"},
-                        {"id": "yarin aksam", "title": "Akşam yemeği"},
-                        {"id": "yarin al gotur", "title": "Al götür"},
-                    ]},
+                    {"title": "Bugün", "rows": bugun_satirlari},
+                    {"title": "Yarın", "rows": yarin_satirlari},
                     {"title": "Diğer", "rows": [
                         {"id": "2 gun sonra", "title": "2 gün sonra"},
                         {"id": "oneri", "title": "Öneri / fikir"},
