@@ -418,6 +418,9 @@ def istatistik_metni():
     ])
 
 
+CEVAP_TAKIP = {}  # {gönderilen mesaj id: numara} - 'cevap' komutuyla gidenler
+
+
 def numara_duzelt(ham):
     """'0541...', '541...', '+90 541...' -> '90541...' (geçersizse None)."""
     rakam = re.sub(r"\D", "", ham)
@@ -455,7 +458,14 @@ def cevap_ilet(yazi):
         print("CEVAP iletilemedi:", repr(hata))
         return "İletilemedi, bağlantı hatası. Biraz sonra tekrar dene."
     if sonuc.status_code == 200:
-        return f"İletildi: {numara}"
+        try:
+            mesaj_id = sonuc.json()["messages"][0]["id"]
+            CEVAP_TAKIP[mesaj_id] = numara
+            while len(CEVAP_TAKIP) > 200:
+                CEVAP_TAKIP.pop(next(iter(CEVAP_TAKIP)))
+        except (ValueError, KeyError, IndexError):
+            pass
+        return f"Gönderildi: {numara}. Ulaşmazsa haber veririm."
     return "İletilemedi. Kişi son 24 saatte bota yazmamış olabilir."
 
 
@@ -493,8 +503,30 @@ def cevapla(kimden, soru):
     cevap_gonder(kimden, yok if yok else yemek.menu_metni(tarih, ogun))
 
 
+def durum_isle(durum):
+    """Sahibin 'cevap' ile gönderdiği mesaj ulaşmazsa ona haber verir."""
+    numara = CEVAP_TAKIP.get(durum.get("id"))
+    if not numara:
+        return
+    if durum.get("status") == "failed":
+        CEVAP_TAKIP.pop(durum["id"], None)
+        hata = (durum.get("errors") or [{}])[0]
+        print("CEVAP ULASMADI:", numara, hata)
+        if hata.get("code") == 131047:
+            sebep = "kişi son 24 saatte bota yazmamış"
+        else:
+            sebep = hata.get("title") or "bilinmeyen hata"
+        if SAHIP_NUMARASI:
+            cevap_gonder(SAHIP_NUMARASI, f"Mesaj ulaşmadı: {numara} ({sebep}).")
+    elif durum.get("status") in ("delivered", "read"):
+        CEVAP_TAKIP.pop(durum["id"], None)
+
+
 def mesaj_isle(veri):
     deger = veri["entry"][0]["changes"][0]["value"]
+
+    for durum in deger.get("statuses", []):
+        durum_isle(durum)
 
     if "messages" in deger:
         mesaj = deger["messages"][0]
