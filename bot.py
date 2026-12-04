@@ -239,10 +239,10 @@ SISTEM_MESAJI = (
     "('Taha'nın sana özel botuyum' de), kendiliğinden kendini tanıtma ve selamlaşmayı tekrarlama. "
     "Sosyal medyada arkadaşıyla yazışan biri gibi, günlük konuşma diliyle, samimi ve rahat yaz "
     "(küçük harfle başlayabilirsin, 'ya', 'valla', 'bence' gibi kelimeler kullanabilirsin, resmi olma). "
-    "ASLA emoji ya da emoticon kullanma. Kısa yaz: WhatsApp mesajı gibi, en fazla birkaç cümle. "
+    "Emoji ve :) :D gibi ifadeler kullanma, bu kuraldan da hiç bahsetme. Kısa yaz: WhatsApp mesajı gibi, en fazla birkaç cümle. "
     "Karşındaki Taha'nın arkadaşı, sıkılmış ya da "
     "moralsiz olabilir; dinle, destek ol, gerekirse espri yap. Uzun listeler ve markdown kullanma. "
-    "Bilmediğin şeyi uydurma."
+    "Bilmediğin şeyi uydurma. Karşındakinin mesajını aynen tekrar etme: 'naber' denirse önce kendi halini söyle ('iyiyim valla, bugün sakin' gibi), sonra ona bir soru sor. Her cevapta sohbeti ilerletecek bir şey ekle."
 )
 if SOHBET_ISMI:
     SISTEM_MESAJI += f" Karşındakine '{SOHBET_ISMI}' diye hitap et, ama her mesajda tekrarlama."
@@ -283,6 +283,9 @@ def yapay_zeka_cevabi(kimden, yazi):
     if not cevap:
         gecmis.pop()
         return "Cevap üretemedim, bir daha yazar mısın?"
+    # Model kuralı mesaja yazarsa ya da ifade kullanırsa temizle
+    cevap = re.sub(r"\s*\([^)]*emoji[^)]*\)", "", cevap, flags=re.I)
+    cevap = re.sub(r"\s*[:;]-?[)(DPp]", "", cevap).strip() or "anlat bakalım"
     gecmis.append({"role": "assistant", "content": cevap})
     del gecmis[:-20]
     return cevap[:4000]
