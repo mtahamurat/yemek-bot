@@ -49,7 +49,15 @@ def dogrula():
         return sinama
     return "Yanlış kelime", 403
 
+# WhatsApp'ta kullanıcı adı alan kişilerin numarası gelmeyebilir; yerine
+# "TR.1234..." gibi bir kimlik (BSUID) gelir. Ona yazarken "to" değil "recipient" kullanılır.
+KIMLIK_KALIBI = r"[A-Z]{2}\.(?:ENT\.)?[A-Za-z0-9]+"
+
+
 def gonder(paket):
+    if re.fullmatch(KIMLIK_KALIBI, paket.get("to", "")):
+        paket = dict(paket, recipient_type="individual", recipient=paket["to"])
+        del paket["to"]
     adres = f"https://graph.facebook.com/v25.0/{TELEFON_ID}/messages"
     basliklar = {"Authorization": "Bearer " + TOKEN}
     sonuc = requests.post(adres, headers=basliklar, json=paket, timeout=10)
@@ -435,16 +443,19 @@ def cevap_ilet(yazi):
     """'cevap 905xxxxxxxxx mesaj' komutunu işler, sahibe gidecek sonucu döner."""
     # 'cevap' kelimesinden sonra gelen rakam parçalarını numara say (boşluklu yazılabilir)
     parcalar = list(re.finditer(r"\S+", yazi))[1:]
+    kimlik = parcalar[0].group() if parcalar and re.fullmatch(KIMLIK_KALIBI, parcalar[0].group()) else None
     numara_ham, bitis = "", None
     for p in parcalar:
         if not re.fullmatch(r"\+?\d+", p.group()) or len(re.sub(r"\D", "", numara_ham)) >= 12:
             break
         numara_ham += p.group()
         bitis = p.end()
+    if kimlik:
+        numara_ham, bitis = kimlik, parcalar[0].end()
     mesaj = yazi[bitis:].strip()[:1000] if bitis else ""
     if not numara_ham or not mesaj:
         return "Kullanım: cevap 905xxxxxxxxx mesajın"
-    numara = numara_duzelt(numara_ham)
+    numara = kimlik or numara_duzelt(numara_ham)
     if not numara:
         return "Numara geçersiz. Örnek: cevap 905xxxxxxxxx Teşekkürler!"
     try:
@@ -533,7 +544,13 @@ def mesaj_isle(veri):
         if mesaj["id"] in GORULEN:
             return
         GORULEN.append(mesaj["id"])
-        kimden = mesaj["from"]
+        kimden = mesaj.get("from") or mesaj.get("from_user_id")
+        if not kimden:
+            kisiler = deger.get("contacts") or [{}]
+            kimden = kisiler[0].get("wa_id") or kisiler[0].get("user_id")
+        if not kimden:
+            print("GONDEREN YOK, mesaj tipi:", mesaj.get("type"))
+            return
         if mesaj["type"] in ("reaction", "system", "unsupported"):
             return  # emoji tepkisi vb: cevap gerekmez
         if hiz_asildi(kimden):
